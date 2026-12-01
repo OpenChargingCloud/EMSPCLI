@@ -332,6 +332,51 @@ Reading the store is for every role but a driver; changing it is the
 administrators', unless the configuration file says otherwise.
 
 
+### Running it under systemd
+
+On Linux the EMSP runs as a systemd service without a line of its own: what
+every node does there is WWCP_Node's - see
+[Running under systemd](libs/WWCP_Node/README.md#running-under-systemd). In a
+terminal or in `screen` nothing changes. `--systemd-unit` writes the unit
+instead of starting the EMSP, and the unit starts it with the rest of the
+command line:
+
+```
+dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --output /opt/emspcli
+/opt/emspcli/EMSPCLI --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub > /etc/systemd/system/emspcli.service
+mkdir -p /etc/emspcli; cp you.pub /etc/emspcli/
+systemctl daemon-reload
+systemctl enable --now emspcli
+journalctl -u emspcli -f
+ssh -p 22355 root@127.0.0.1
+```
+
+`--any` is for the CPOs and the drivers, who reach the EMSP from elsewhere.
+Started by systemd, the EMSP has no prompt at the console: its command line
+is the one over SSH, on 22355 or where `--ssh-port` says. It tells systemd
+that it is ready once it listens (`Type=notify`), that it is stopping, and -
+where the unit says `WatchdogSec=` - that it is alive. Its log goes to the
+journal, every line with its syslog priority, so that
+`journalctl -u emspcli -p warning` finds the warnings.
+
+What the EMSP keeps beside the solution when it runs from a checkout - the
+configuration file and its OCPI files, the accounts, `pki/` with the MO root,
+the certificate store and the SSH host key - goes into `/var/lib/emspcli`
+instead, kept for the service alone across restarts and updates of the
+binary; its log files go into `/var/log/emspcli`. `--config`, `--accounts`
+and `--log-file` still win. Without `--authorize-ssh-key` the password and the
+key pair of a first start are not printed into the journal but written to
+`/var/lib/emspcli/first-start.txt`: read it once with `sudo cat`, then delete
+it.
+
+The unit restarts a crash but not exit codes 1 and 2 - a configuration or a
+command line the EMSP refused, or a port somebody else holds - and runs the
+EMSP as a user made for it, behind `ProtectSystem=strict` and the rest, with
+no capability unless the port of the web interface, of SSH or of the redirect
+is below 1024. The WebSocket port of OCPI the CPOs connect to is not among
+them: leave it at 2359, or anywhere else above 1024.
+
+
 ### Where things are
 
 | | |
