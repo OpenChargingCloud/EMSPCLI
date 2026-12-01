@@ -339,9 +339,9 @@ every node does there is WWCP_Node's - see
 [Running under systemd](libs/WWCP_Node/README.md#running-under-systemd). In a
 terminal or in `screen` nothing changes. `--systemd-unit` writes the unit
 instead of starting the EMSP, and the unit starts it with the rest of the
-command line. Step by step - building, the SSH key, the unit, the ports,
-updates, backups - in [docs/Install-systemd.md](docs/Install-systemd.md); in
-short:
+command line. Step by step - building, the SSH key, the units, the ports,
+reloading, updates, backups - in
+[docs/Install-systemd.md](docs/Install-systemd.md); in short:
 
 ```
 dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --output /opt/emspcli
@@ -375,8 +375,15 @@ The unit restarts a crash but not exit codes 1 and 2 - a configuration or a
 command line the EMSP refused, or a port somebody else holds - and runs the
 EMSP as a user made for it, behind `ProtectSystem=strict` and the rest, with
 no capability unless the port of the web interface, of SSH or of the redirect
-is below 1024. The WebSocket port of OCPI the CPOs connect to is not among
-them: leave it at 2359, or anywhere else above 1024.
+is below 1024. `systemctl reload emspcli` reads the certificate store, the
+connections of the CPOs and the chains they are accepted with again, and
+opens the log file anew; the configuration file takes a restart.
+
+`--systemd-socket` writes `emspcli.socket`: systemd then holds the ports and
+hands them over, so that they stay open while the EMSP restarts, and a port
+below 1024 needs no capability. It names the ports of the command line; the
+WebSocket port of OCPI the CPOs connect to, 2359 by default, is one more
+`ListenStream=` to add. Without the socket unit, leave that port above 1024.
 
 
 ### Where things are

@@ -1,8 +1,8 @@
 # Installing the EMSP as a systemd service
 
 A step-by-step guide for a Linux machine with systemd: from a build on any
-machine to an EMSP that starts with the machine, restarts after a crash, and
-is administered over SSH. What a node does under systemd, and why, is
+machine to an EMSP that starts with the machine, restarts after a crash, is
+administered over SSH, and reads renewed certificates without a restart. What a node does under systemd, and why, is
 explained in WWCP_Node's
 [Running under systemd](../libs/WWCP_Node/README.md#running-under-systemd);
 the EMSP's own summary is in the [README](../README.md#running-it-under-systemd).
@@ -77,7 +77,34 @@ unit again the same way, then `sudo systemctl daemon-reload` and
 `sudo systemctl restart emspcli`.
 
 
-## 5. Start it
+## 5. Let systemd hold the ports (optional)
+
+With socket activation systemd opens the ports itself and hands them to the
+EMSP when it starts it. They are open before the EMSP is and stay open while
+it restarts: a CPO or a browser connecting meanwhile waits rather than being
+refused. And a port below 1024 needs no capability of the service this way.
+The EMSP writes this unit as well, with the same switches as the service:
+
+```
+sudo sh -c '/opt/emspcli/EMSPCLI --systemd-socket --any > /etc/systemd/system/emspcli.socket'
+```
+
+It holds the ports of the command line - the web interface, SSH and, with
+`--https`, the redirect - but not the WebSocket port of OCPI, which only the
+configuration file names. Add it as one more `ListenStream=`, beside the
+others:
+
+```
+sudo sed -i 's/^ListenStream=22355$/&\nListenStream=2359/' /etc/systemd/system/emspcli.socket
+```
+
+Each socket is taken by the listener of the EMSP on the same port; one that
+none takes is said as a warning in the journal. Without `--any`, the unit
+listens on `127.0.0.1` alone, and the line to add is
+`ListenStream=127.0.0.1:2359`.
+
+
+## 6. Start it
 
 ```
 sudo systemctl daemon-reload
@@ -85,6 +112,9 @@ sudo systemctl enable --now emspcli
 systemctl status emspcli
 journalctl -u emspcli -f
 ```
+
+With the socket unit of step 5, start both:
+`sudo systemctl enable --now emspcli.socket emspcli.service`.
 
 The service is `Type=notify`: `systemctl start` returns once the EMSP listens,
 and `systemctl status` shows a line of its own state.
@@ -99,7 +129,7 @@ ssh -p 22355 root@127.0.0.1
 The web interface is on port 2355, `http://<server>:2355/`.
 
 
-## 6. Open the ports
+## 7. Open the ports
 
 | Port | What | Who needs it |
 |---|---|---|
@@ -117,10 +147,27 @@ sudo ufw allow 2359/tcp
 sudo ufw allow from 192.0.2.0/24 to any port 22355 proto tcp
 ```
 
-Keep the port of OCPI above 1024. The unit grants the capability for a port
-below 1024 only to the ports of the web interface, of SSH and of the
-redirect, because it is written from the command line and never reads the
-configuration file.
+A port below 1024 - 443 for the web interface, say - takes one of two
+ways. With the socket unit of step 5 every port may be below 1024, as long
+as the socket unit names it. Without it, the service unit grants the
+capability for the ports of the web interface, of SSH and of the redirect
+alone: it is written from the command line and never reads the configuration
+file, so keep the port of OCPI above 1024 then.
+
+
+## 8. Renewing certificates without a restart
+
+```
+sudo systemctl reload emspcli
+```
+
+reads again what the EMSP keeps in files and may change while it runs: the
+certificate store - a renewed TLS certificate is served from then on - the
+connections of the CPOs, the chains it accepts for their client
+certificates, and its log file, opened anew by its name. The configuration
+file is not read again: its ports and addresses take
+`sudo systemctl restart emspcli`. What could not be read is said in the
+journal, and the rest is read all the same.
 
 
 ## Where things are
@@ -129,6 +176,7 @@ configuration file.
 |---|---|
 | `/opt/emspcli/` | the program, read-only for the service |
 | `/etc/systemd/system/emspcli.service` | the unit |
+| `/etc/systemd/system/emspcli.socket` | its ports, with socket activation |
 | `/etc/emspcli/` | what you give it: your SSH key |
 | `/var/lib/emspcli/` | what it keeps: `configuration.json` and its OCPI files, `accounts/`, `pki/` with the MO root, the certificate store, the SSH host key - 0700, for the service alone |
 | `/var/log/emspcli/` | its log files, which are never deleted by the EMSP |
@@ -154,8 +202,10 @@ sudo systemctl start emspcli
 ```
 
 What the EMSP keeps stays in `/var/lib/emspcli`, the host key among it, so SSH
-clients still recognise it. A newer version may write a different unit: write
-it again as in step 4 and compare before `daemon-reload`.
+clients still recognise it. With the socket unit, the ports stay open while
+the EMSP is stopped, and whoever connects meanwhile is served once it is back.
+A newer version may write different units: write them again as in steps 4
+and 5 and compare before `daemon-reload`.
 
 
 ## Backing it up
@@ -173,8 +223,8 @@ sudo systemctl start emspcli
 ## Removing it
 
 ```
-sudo systemctl disable --now emspcli
-sudo rm /etc/systemd/system/emspcli.service
+sudo systemctl disable --now emspcli.socket emspcli
+sudo rm -f /etc/systemd/system/emspcli.service /etc/systemd/system/emspcli.socket
 sudo systemctl daemon-reload
 sudo rm -rf /opt/emspcli /etc/emspcli
 ```
@@ -190,3 +240,6 @@ with them the accounts, the MO root and every contract issued below it.
   line the EMSP refused, or a port somebody else holds. Starting again
   changes none of them, so it stays failed until that is fixed.
 - A crash is restarted after five seconds.
+- With socket activation, a warning in the journal about a socket no
+  listener takes is a `ListenStream=` of a port the EMSP does not listen on -
+  check the port of the `webSocketServer` section against the socket unit.
