@@ -340,7 +340,9 @@ every node does there is WWCP_Node's - see
 terminal or in `screen` nothing changes. `--systemd-unit` writes the unit
 instead of starting the EMSP, and the unit starts it with the rest of the
 command line. Step by step - building, the SSH key, the units, the ports,
-reloading, updates, backups - in
+starting, reloading, updates, backups, removing it and what to do when it
+does not start - in [docs/systemd.md](docs/systemd.md), and at more length,
+with the reasons behind each step, in
 [docs/Install-systemd.md](docs/Install-systemd.md); in short:
 
 ```
@@ -381,9 +383,14 @@ opens the log file anew; the configuration file takes a restart.
 
 `--systemd-socket` writes `emspcli.socket`: systemd then holds the ports and
 hands them over, so that they stay open while the EMSP restarts, and a port
-below 1024 needs no capability. It names the ports of the command line; the
-WebSocket port of OCPI the CPOs connect to, 2359 by default, is one more
-`ListenStream=` to add. Without the socket unit, leave that port above 1024.
+below 1024 needs no capability. It names the ports of the command line, and
+with `--ocpi-socket` the WebSocket port of OCPI the CPOs connect to, 2359 -
+only where the `webSocketServer` section of the configuration file switches
+that server on, as a socket nobody takes is a warning at every start. A port
+the file names instead of 2359 is a `ListenStream=` of its own. Without the
+socket unit, leave that port above 1024. With it, stop the socket unit along
+with the service for an update: while it holds the ports, the first
+connection starts the service again.
 
 
 ### Where things are

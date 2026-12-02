@@ -68,6 +68,17 @@ namespace cloud.charging.open.EMSP.CLI
                                 "start. The roaming partners and the tokens are not in it: the OCPI library keeps them in files " +
                                $"of its own below {Provider.OCPIDirectoryName}/ beside it, where the web interface puts them.",
 
+            Synopsis:           [ $"[{Provider.OCPISocketSwitch}]" ],
+
+            AfterTheWebInterface: [
+                "OCPI:",
+                .. NodeUsage.Switch(Provider.OCPISocketSwitch,
+                                    $"with --systemd-socket, the WebSocket port of OCPI ({Provider.DefaultWebSocketPort}, on every address) " +
+                                     "is held by the .socket unit as well. Only where the \"webSocketServer\" section of the configuration " +
+                                     "file switches it on: a socket nobody takes is a warning in the journal. Elsewhere it does nothing."),
+                ""
+            ],
+
             CertificateKinds:   Provider.StoredCertificateKinds,
             CertificatesSays:   "v2gRoot, moRoot, oemRoot, clientRoot and tlsIdentity are kept, and used by nothing here yet: " +
                                 "no chain is checked against those roots, and nothing presents the identity.",
@@ -97,14 +108,17 @@ namespace cloud.charging.open.EMSP.CLI
 
             #region Arguments
 
-            // Every node's switches; an EMSP has none of its own.
+            // Every node's switches, and --ocpi-socket, which says something to
+            // --systemd-socket alone: on the command line of the service it is
+            // taken and does nothing.
             var arguments = NodeArguments.Parse(Arguments);
 
-            if (arguments.Refused(Usage) is Int32 refused)
+            if (arguments.Refused(Usage, MoreListens: Provider.SystemdListensOf(arguments.Rest)) is Int32 refused)
                 return refused;
 
-            if (arguments.RefuseTheRest(Usage) is Int32 unknown)
-                return unknown;
+            foreach (var word in arguments.Rest)
+                if (word != Provider.OCPISocketSwitch)
+                    return NodeArguments.Unknown(word, Usage);
 
             // Not bin/, where the next "dotnet clean" would take this EMSP's
             // password with it - nor, since the OCPI files and the contracts

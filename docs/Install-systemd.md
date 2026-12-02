@@ -5,7 +5,8 @@ machine to an EMSP that starts with the machine, restarts after a crash, is
 administered over SSH, and reads renewed certificates without a restart. What a node does under systemd, and why, is
 explained in WWCP_Node's
 [Running under systemd](../libs/WWCP_Node/README.md#running-under-systemd);
-the EMSP's own summary is in the [README](../README.md#running-it-under-systemd).
+the EMSP's own summary is in the [README](../README.md#running-it-under-systemd),
+and the same steps in short, as tried in a container, in [systemd.md](systemd.md).
 
 The names below are the ones the EMSP picks for itself: the service is
 `emspcli`, the program lies in `/opt/emspcli`, what it keeps in
@@ -90,18 +91,22 @@ sudo sh -c '/opt/emspcli/EMSPCLI --systemd-socket --any > /etc/systemd/system/em
 ```
 
 It holds the ports of the command line - the web interface, SSH and, with
-`--https`, the redirect - but not the WebSocket port of OCPI, which only the
-configuration file names. Add it as one more `ListenStream=`, beside the
-others:
+`--https`, the redirect. The WebSocket port of OCPI, where the CPOs connect,
+is switched on by the `webSocketServer` section of the configuration file
+alone, and is off where it says nothing. Where it is on, add `--ocpi-socket`:
 
 ```
-sudo sed -i 's/^ListenStream=22355$/&\nListenStream=2359/' /etc/systemd/system/emspcli.socket
+sudo sh -c '/opt/emspcli/EMSPCLI --systemd-socket --any --ocpi-socket > /etc/systemd/system/emspcli.socket'
 ```
+
+It adds `ListenStream=2359`, on every address with `--any` and without it,
+as the WebSocket server listens on every address where the file names none.
+A port the file names instead of 2359 is a `ListenStream=` of its own.
 
 Each socket is taken by the listener of the EMSP on the same port; one that
-none takes is said as a warning in the journal. Without `--any`, the unit
-listens on `127.0.0.1` alone, and the line to add is
-`ListenStream=127.0.0.1:2359`.
+none takes is said as a warning in the journal at every start - 2359 with
+the WebSocket server switched off, say -, and a client connecting to it
+waits without an answer.
 
 
 ## 6. Start it
@@ -193,17 +198,19 @@ path the service may write to.
 Build anew as in step 1, then:
 
 ```
-sudo systemctl stop emspcli
+sudo systemctl stop emspcli.socket emspcli.service
 sudo rm -rf /opt/emspcli
 sudo mkdir -p /opt/emspcli
 sudo cp -r publish/emspcli/. /opt/emspcli/
 sudo chmod +x /opt/emspcli/EMSPCLI
-sudo systemctl start emspcli
+sudo systemctl start emspcli.socket emspcli.service
 ```
 
 What the EMSP keeps stays in `/var/lib/emspcli`, the host key among it, so SSH
-clients still recognise it. With the socket unit, the ports stay open while
-the EMSP is stopped, and whoever connects meanwhile is served once it is back.
+clients still recognise it. Without the socket unit, `emspcli` alone is
+stopped and started. With it, stop the socket unit as well: while it holds
+the ports, the first connection starts the service again - with half a
+program, in the middle of the copy.
 A newer version may write different units: write them again as in steps 4
 and 5 and compare before `daemon-reload`.
 
@@ -214,9 +221,9 @@ Everything worth keeping is in `/var/lib/emspcli`, private keys among it -
 keep the backup as safe as the server:
 
 ```
-sudo systemctl stop emspcli
+sudo systemctl stop emspcli.socket emspcli.service
 sudo tar -C /var/lib/private -czf emspcli-state.tar.gz emspcli
-sudo systemctl start emspcli
+sudo systemctl start emspcli.socket emspcli.service
 ```
 
 
@@ -242,4 +249,5 @@ with them the accounts, the MO root and every contract issued below it.
 - A crash is restarted after five seconds.
 - With socket activation, a warning in the journal about a socket no
   listener takes is a `ListenStream=` of a port the EMSP does not listen on -
-  check the port of the `webSocketServer` section against the socket unit.
+  check the port of the `webSocketServer` section against the socket unit,
+  and whether that section switches the WebSocket server on at all.
