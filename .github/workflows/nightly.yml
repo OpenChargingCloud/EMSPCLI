@@ -117,7 +117,7 @@ jobs:
         run: |
           set -u
           tmp="$(mktemp -d)"
-          dotnet EMSPCLI/bin/Release/net11.0/EMSPCLI.dll \
+          dotnet EMSPCLI/bin/Release/net11.0/cloud.charging.open.EMSP.dll \
               --port      18124 \
               --ssh-port  22124 \
               --accounts  "$tmp/accounts" \

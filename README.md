@@ -347,7 +347,7 @@ with the reasons behind each step, in
 
 ```
 dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --output /opt/emspcli
-/opt/emspcli/EMSPCLI --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub > /etc/systemd/system/emspcli.service
+/opt/emspcli/cloud.charging.open.EMSP --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub > /etc/systemd/system/emspcli.service
 mkdir -p /etc/emspcli; cp you.pub /etc/emspcli/
 systemctl daemon-reload
 systemctl enable --now emspcli

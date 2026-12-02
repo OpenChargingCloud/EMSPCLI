@@ -25,7 +25,8 @@ dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --self-contai
 `--self-contained` takes the .NET runtime along, so that the server needs
 none. Without it, install the .NET 11 runtime on the server instead. The web
 interface is built by npm and embedded, so `publish/emspcli` is everything
-there is to copy. For an ARM server, `--runtime linux-arm64`.
+there is to copy. For an ARM server, `--runtime linux-arm64`. The program in
+it is `cloud.charging.open.EMSP`, after its assembly.
 
 
 ## 2. Put it on the server
@@ -33,7 +34,7 @@ there is to copy. For an ARM server, `--runtime linux-arm64`.
 ```
 sudo mkdir -p /opt/emspcli
 sudo cp -r publish/emspcli/. /opt/emspcli/
-sudo chmod +x /opt/emspcli/EMSPCLI
+sudo chmod +x /opt/emspcli/cloud.charging.open.EMSP
 ```
 
 `/opt/emspcli` belongs to root and stays read-only for the service.
@@ -63,12 +64,12 @@ The EMSP writes its own unit. Everything on the command line beside
 `--systemd-unit` becomes the command line the service starts with:
 
 ```
-sudo sh -c '/opt/emspcli/EMSPCLI --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub > /etc/systemd/system/emspcli.service'
+sudo sh -c '/opt/emspcli/cloud.charging.open.EMSP --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub > /etc/systemd/system/emspcli.service'
 ```
 
 `--any` listens on every address rather than on the loopback alone: the CPOs
 and the drivers reach the EMSP from elsewhere. The other switches of
-`EMSPCLI --help` work here as well - `--port`, `--ssh-port`, `--https` and
+`cloud.charging.open.EMSP --help` work here as well - `--port`, `--ssh-port`, `--https` and
 the rest. Paths on this command line are paths on the server; they are not
 looked at when the unit is written.
 
@@ -87,7 +88,7 @@ refused. And a port below 1024 needs no capability of the service this way.
 The EMSP writes this unit as well, with the same switches as the service:
 
 ```
-sudo sh -c '/opt/emspcli/EMSPCLI --systemd-socket --any > /etc/systemd/system/emspcli.socket'
+sudo sh -c '/opt/emspcli/cloud.charging.open.EMSP --systemd-socket --any > /etc/systemd/system/emspcli.socket'
 ```
 
 It holds the ports of the command line - the web interface, SSH and, with
@@ -96,7 +97,7 @@ is switched on by the `webSocketServer` section of the configuration file
 alone, and is off where it says nothing. Where it is on, add `--ocpi-socket`:
 
 ```
-sudo sh -c '/opt/emspcli/EMSPCLI --systemd-socket --any --ocpi-socket > /etc/systemd/system/emspcli.socket'
+sudo sh -c '/opt/emspcli/cloud.charging.open.EMSP --systemd-socket --any --ocpi-socket > /etc/systemd/system/emspcli.socket'
 ```
 
 It adds `ListenStream=2359`, on every address with `--any` and without it,
@@ -202,7 +203,7 @@ sudo systemctl stop emspcli.socket emspcli.service
 sudo rm -rf /opt/emspcli
 sudo mkdir -p /opt/emspcli
 sudo cp -r publish/emspcli/. /opt/emspcli/
-sudo chmod +x /opt/emspcli/EMSPCLI
+sudo chmod +x /opt/emspcli/cloud.charging.open.EMSP
 sudo systemctl start emspcli.socket emspcli.service
 ```
 

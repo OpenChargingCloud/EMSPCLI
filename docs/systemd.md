@@ -54,13 +54,14 @@ dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --self-contai
 ```
 
 `--self-contained` takes the .NET runtime along, so the target machine needs
-none. Use `--runtime linux-arm64` for an ARM machine. Copy the result to the
-target machine:
+none. Use `--runtime linux-arm64` for an ARM machine. The program is
+`cloud.charging.open.EMSP`, after its assembly. Copy the result to the target
+machine:
 
 ```
 sudo mkdir -p /opt/emspcli
 sudo cp -r publish/emspcli/. /opt/emspcli/
-sudo chmod +x /opt/emspcli/EMSPCLI
+sudo chmod +x /opt/emspcli/cloud.charging.open.EMSP
 ```
 
 
@@ -86,14 +87,14 @@ Every other switch on the same command line ends up on its `ExecStart=`
 line:
 
 ```
-/opt/emspcli/EMSPCLI --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub \
+/opt/emspcli/cloud.charging.open.EMSP --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub \
   | sudo tee /etc/systemd/system/emspcli.service
 ```
 
 `--any` serves the web interface and SSH on every address of the machine,
 not only on 127.0.0.1: the CPOs and the drivers reach the EMSP from
 elsewhere. `--port`, `--ssh-port`, `--https` and the rest of
-`EMSPCLI --help` work here as well. Paths on this command line are paths on
+`cloud.charging.open.EMSP --help` work here as well. Paths on this command line are paths on
 the target machine; they are not looked at when the unit is written.
 
 Look at the unit before you go on. The comments at its top say where things
@@ -110,7 +111,7 @@ being refused. A port below 1024 then needs no capability.
 `--systemd-socket` writes the unit. Give it the same switches as in step 3:
 
 ```
-/opt/emspcli/EMSPCLI --systemd-socket --any \
+/opt/emspcli/cloud.charging.open.EMSP --systemd-socket --any \
   | sudo tee /etc/systemd/system/emspcli.socket
 ```
 
@@ -123,7 +124,7 @@ It holds the web interface and SSH, on 127.0.0.1, or on every address with
 server on (step 6):
 
 ```
-/opt/emspcli/EMSPCLI --systemd-socket --any --ocpi-socket \
+/opt/emspcli/cloud.charging.open.EMSP --systemd-socket --any --ocpi-socket \
   | sudo tee /etc/systemd/system/emspcli.socket
 ```
 
@@ -241,7 +242,7 @@ sudo systemctl stop emspcli.socket emspcli.service
 sudo rm -rf /opt/emspcli
 sudo mkdir -p /opt/emspcli
 sudo cp -r publish/emspcli/. /opt/emspcli/
-sudo chmod +x /opt/emspcli/EMSPCLI
+sudo chmod +x /opt/emspcli/cloud.charging.open.EMSP
 sudo systemctl start emspcli.socket emspcli.service
 ```
 
