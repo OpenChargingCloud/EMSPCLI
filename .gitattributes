@@ -1,0 +1,6 @@
+# Normalize line endings across Windows and Linux checkouts.
+* text=auto
+
+# Shell scripts and submodule metadata must always keep LF so Linux executes them cleanly.
+*.sh text eol=lf
+.gitmodules text eol=lf

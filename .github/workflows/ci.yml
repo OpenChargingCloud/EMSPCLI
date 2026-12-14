@@ -8,6 +8,9 @@ on:
   # Manual runs from the Actions tab ("Run workflow"), same as nightly.yml.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   # Pull requests: one run per branch, newest wins. Pushes: one run per commit,
   # and nothing cancels anything — a commit with no verdict is a hole nobody
@@ -158,92 +161,13 @@ jobs:
         if: matrix.leg == 'debian-13-container'
         timeout-minutes: 5
         shell: bash
-        run: |
-          set -u
-          tmp="$(mktemp -d)"
-          dotnet EMSPCLI/bin/Release/net11.0/cloud.charging.open.EMSP.dll \
-              --port      18124 \
-              --ssh-port  22124 \
-              --accounts  "$tmp/accounts" \
-              --config    "$tmp/configuration.json" \
-              --log-file  "$tmp/logs" \
-              > "$tmp/console.log" 2>&1 &
-          pid=$!
+        run: bash scripts/smoke-test.sh
 
-          # curl -w writes "000" itself when it could not connect, so nothing
-          # may be appended on failure ("000000" is not "000"), and "|| true"
-          # keeps curl's exit 7 from ending this -e shell before it has waited.
-          # Both learned the hard way in EVCLI, runs 35763572789 and
-          # 35764217384. The ${:-000} is for the case where there is no curl.
-          root=000
-          for _ in $(seq 1 60); do
-              root="$(curl -sS -o "$tmp/index.html" -w '%{http_code}' http://127.0.0.1:18124/ 2>/dev/null || true)"
-              root="${root:-000}"
-              if [ "$root" != 000 ]; then
-                  break
-              fi
-              # Gone rather than slow: stop waiting for it.
-              kill -0 "$pid" 2>/dev/null || break
-              sleep 1
-          done
-
-          api="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18124/api/v1/status 2>/dev/null || true)"
-          api="${api:-000}"
-
-          # An SSH server speaks first: the line it sends on being connected to
-          # is its version, and one that begins "SSH-2.0-" is the EMSP's command
-          # line ready for somebody to sign in. Asked while it is still running.
-          ssh_banner="$(timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22124 && head -n 1 <&3' 2>/dev/null | tr -d '\r' || true)"
-
-          running=0
-          kill -0 "$pid" 2>/dev/null && running=1
-
-          kill "$pid" 2>/dev/null || true
-          wait "$pid" 2>/dev/null || true
-
-          echo "GET /                -> $root"
-          echo "GET /api/v1/status   -> $api"
-          echo "SSH 22124            -> ${ssh_banner:-nothing}"
-
-          # What the banner says this was built from - in every run, not only a
-          # red one, because a stamp that reads "unknown" or "-dirty" is worth
-          # seeing while everything else is green.
-          awk '/^  built from/ { f = 1 } f && !/^  built from/ && !/^                 / { f = 0 } f' "$tmp/console.log" || true
-
-          fault=0
-          if [ "$root" != 200 ]; then
-              echo "The web interface did not answer."
-              fault=1
-          elif ! grep -q "<title>EMSP</title>" "$tmp/index.html"; then
-              echo "Something answered, but it is not the embedded web interface."
-              fault=1
-          fi
-          if [ "$api" != 401 ]; then
-              echo "The JSON API answered $api where 401 was expected: it is supposed to be shut to anyone not signed in."
-              fault=1
-          fi
-          case "$ssh_banner" in
-              SSH-2.0-*) ;;
-              *) echo "The SSH server did not answer on 22124."; fault=1 ;;
-          esac
-
-          if [ "$fault" != 0 ]; then
-              echo
-              if [ "$running" = 1 ]; then
-                  echo "It was still running when it was asked."
-              else
-                  echo "It was no longer running when it was asked."
-              fi
-              echo "What it said, without the first-start password:"
-              grep -v -i password "$tmp/console.log" || echo "(nothing at all)"
-              exit 1
-          fi
-
-      # The same question in the form the other leg can answer without process
-      # control: the entry assembly loads, its arguments parse, it exits 0.
-      - name: The EMSP runs (Windows)
+      - name: The EMSP starts and answers (Windows)
         if: runner.os == 'Windows'
-        run: dotnet EMSPCLI/bin/Release/net11.0/cloud.charging.open.EMSP.dll --help
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1
 
       # TRX keeps, per test: outcome, duration, error message, stack trace, and
       # the reason an Assert.Ignore gave — which never reaches the console.

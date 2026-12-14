@@ -94,7 +94,8 @@ sudo sh -c '/opt/emspcli/cloud.charging.open.EMSP --systemd-socket --any > /etc/
 It holds the ports of the command line - the web interface, SSH and, with
 `--https`, the redirect. The WebSocket port of OCPI, where the CPOs connect,
 is switched on by the `webSocketServer` section of the configuration file
-alone, and is off where it says nothing. Where it is on, add `--ocpi-socket`:
+alone (see step 6 of [systemd.md](systemd.md) for the exact commands), and is
+off where it says nothing. Where it is on, add `--ocpi-socket`:
 
 ```
 sudo sh -c '/opt/emspcli/cloud.charging.open.EMSP --systemd-socket --any --ocpi-socket > /etc/systemd/system/emspcli.socket'
@@ -184,7 +185,7 @@ journal, and the rest is read all the same.
 | `/etc/systemd/system/emspcli.service` | the unit |
 | `/etc/systemd/system/emspcli.socket` | its ports, with socket activation |
 | `/etc/emspcli/` | what you give it: your SSH key |
-| `/var/lib/emspcli/` | what it keeps: `configuration.json` and its OCPI files, `accounts/`, `pki/` with the MO root, the certificate store, the SSH host key - 0700, for the service alone |
+| `/var/lib/emspcli/` | what it keeps: `configuration.json`, `ocpi/`, `accounts/`, `cards/`, `drivers/`, `pki/` (MO root, contracts, ticket issuer and CPO roots), `connections/`, `ocpp-client-trust/`, `websocket-logins.json`, `certificates/`, `ssh/`, `known-servers.json` - 0700, for the service alone |
 | `/var/log/emspcli/` | its log files, which are never deleted by the EMSP |
 
 The service runs as a user systemd makes for it (`DynamicUser=yes`), so

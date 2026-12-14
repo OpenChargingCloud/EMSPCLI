@@ -104,7 +104,8 @@ by its UID charges once the operator lets it in on the same RFID cards page,
 as a token on every OCPI version; its driver may block it and remove it. On
 the Profile page a driver changes their name, e-mail address and password,
 and deletes their account, their contracts and cards with it. The cards are
-kept in `cards/index.json` beside the solution; see
+kept in `cards/index.json` and driver account records (approval state,
+suspension and per-driver ticket limits) in `drivers/` beside the solution; see
 [libs/EMSP](libs/EMSP#drivers-their-organization-their-cards-what-they-charged).
 
 On **Keys & tickets** a driver has long-term account keys certified - made in
@@ -113,8 +114,10 @@ good for two years - and has **charging tickets** signed with them: a CBOR
 COSE_Sign that lets whoever holds the ticket's own key charge at a CPO who
 believes this EMSP, within the ticket's limits, without saying who the driver
 is. The EMSP takes the driver's signature off and signs the ticket itself; a
-CPO believes it by `pki/tickets/ticket_issuer.cert.pem`, which the console
-names at the first start. See
+CPO believes it by the ticket issuer certificate - by default
+`pki/tickets/ticket_issuer.ml-dsa-44-ed25519.cert.pem` (or
+`pki/tickets/ticket_issuer.cert.pem` for `ES256`), which the console banner
+names at every start. See
 [libs/EMSP](libs/EMSP#account-keys-and-charging-tickets).
 
 `dotnet run --project EMSPCLI -- --help` lists the rest: `--port`, `--any`,
@@ -305,12 +308,15 @@ believed with is kept in `known-servers.json` beside the configuration file -
 fingerprints and nothing else - so that another certificate is noticed where a
 server is held to none.
 
-The store keeps the three roots of Plug & Charge as well - `v2gRoot`, `moRoot`
+The store also keeps `tlsServerIdentity` (presented by the web interface with
+`--https` for listener `web` and by the OCPI WebSocket server for listener
+`ocpi`) and `tlsIdentity` (presented as this EMSP's client identity on outbound
+connections to CPOs). The three roots of Plug & Charge - `v2gRoot`, `moRoot`
 and `oemRoot`, kept apart because one bag of roots would let an OEM root vouch
-for a contract - and a `clientRoot` and a `tlsIdentity`, who the EMSP is as a
-client, which nothing in the EMSP uses yet. What only a vehicle holds is
-refused. The MO root this EMSP signs its contracts below is not in the store:
-it is kept with its private key below `pki/`, see above.
+for a contract - and `clientRoot` are kept as well, though no chain is checked
+against them here yet. What only a vehicle holds is refused. The MO root this
+EMSP signs its contracts below is not in the store: it is kept with its private
+key below `pki/`, see above.
 
 ```
 dotnet run --project EMSPCLI -- --import-certificate tlsRoot=our-clocks-root.pem --list-certificates
@@ -346,11 +352,12 @@ with the reasons behind each step, in
 [docs/Install-systemd.md](docs/Install-systemd.md); in short:
 
 ```
-dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --output /opt/emspcli
-/opt/emspcli/cloud.charging.open.EMSP --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub > /etc/systemd/system/emspcli.service
-mkdir -p /etc/emspcli; cp you.pub /etc/emspcli/
-systemctl daemon-reload
-systemctl enable --now emspcli
+dotnet publish EMSPCLI --configuration Release --runtime linux-x64 --self-contained --output /opt/emspcli
+/opt/emspcli/cloud.charging.open.EMSP --systemd-unit --any --authorize-ssh-key root=/etc/emspcli/you.pub | sudo tee /etc/systemd/system/emspcli.service
+sudo mkdir -p /etc/emspcli
+sudo cp you.pub /etc/emspcli/
+sudo systemctl daemon-reload
+sudo systemctl enable --now emspcli
 journalctl -u emspcli -f
 ssh -p 22355 root@127.0.0.1
 ```
@@ -364,11 +371,12 @@ journal, every line with its syslog priority, so that
 `journalctl -u emspcli -p warning` finds the warnings.
 
 What the EMSP keeps beside the solution when it runs from a checkout - the
-configuration file and its OCPI files, the accounts, `pki/` with the MO root,
-the certificate store and the SSH host key - goes into `/var/lib/emspcli`
-instead, kept for the service alone across restarts and updates of the
-binary; its log files go into `/var/log/emspcli`. `--config`, `--accounts`
-and `--log-file` still win. Without `--authorize-ssh-key` the password and the
+configuration file and its OCPI files, the accounts, `cards/`, `drivers/`,
+`pki/` with the MO root and ticket issuer, `connections/`, `ocpp-client-trust/`,
+`websocket-logins.json`, the certificate store and the SSH host key - goes into
+`/var/lib/emspcli` instead, kept for the service alone across restarts and
+updates of the binary; its log files go into `/var/log/emspcli`. `--config`,
+`--accounts` and `--log-file` still win. Without `--authorize-ssh-key` the password and the
 key pair of a first start are not printed into the journal but written to
 `/var/lib/emspcli/first-start.txt`: read it once with `sudo cat`, then delete
 it.
@@ -418,6 +426,6 @@ This software is Open Source under the **Affero GPL 3.0 license**.
 We appreciate your participation in this ongoing project, and your help to
 improve it and the e-mobility ICT in general. If you find bugs, want to
 request a feature or send us a pull request, feel free to use the normal
-GitHub features to do so. For this please read the Contributor License
-Agreement carefully and send us a signed copy or use a similar free and
-open license.
+GitHub features to do so. For this please read the
+[Contributor License Agreement](Contributor%20License%20Agreement.txt) carefully
+and send us a signed copy or use a similar free and open license.

@@ -23,10 +23,11 @@ with the reasons behind them, is [Install-systemd.md](Install-systemd.md).
   half that interval. If the check-ins stop, systemd restarts it.
 * **The journal.** Every line carries its priority, so
   `journalctl -u emspcli -p warning` shows warnings and worse.
-* **Its own files.** The configuration, the OCPI files, the accounts, the MO
-  root below `pki/`, the certificate store and the SSH host key go to
-  `/var/lib/emspcli`. The log files go to `/var/log/emspcli`. Both
-  directories belong to the service alone.
+* **Its own files.** The configuration, the OCPI files, the accounts, `cards/`,
+  `drivers/`, the MO root and ticket issuer below `pki/`, `connections/`,
+  `ocpp-client-trust/`, `websocket-logins.json`, the certificate store and the
+  SSH host key go to `/var/lib/emspcli`. The log files go to
+  `/var/log/emspcli`. Both directories belong to the service alone.
 * **No prompt.** systemd gives the EMSP no terminal. Its command line is
   served over SSH only, on port 22355 by default.
 * **Hardening.** It runs as a user made for it (`DynamicUser=yes`) and sees

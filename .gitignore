@@ -288,6 +288,25 @@ configuration.json
 # and never of the source.
 /cards/
 
+# The driver accounts registry (approval state, suspension, per-driver ticket
+# limits): kept beside the configuration, a record of this installation's
+# customers and never of the source.
+/drivers/
+
+# Outbound and inbound OCPI connections (WebSocket / SSH), their peers,
+# authentications and client SSH keys: written beside the configuration by
+# WWCP_Node's ConnectionStore.
+/connections/
+
+# Accepted client certificate chains for the OCPI WebSocket server, and the
+# WebSocket logins file beside the configuration.
+/ocpp-client-trust/
+websocket-logins.json
+
+# The one-time first-start credentials file written when started without a
+# terminal (e.g. under systemd) and without --authorize-ssh-key.
+first-start.txt
+
 # The certificate store of the node below the EMSP, beside the configuration:
 # whatever is imported there arrives with its private key. Anchored like the
 # accounts - and ignored rather than merely left untracked, because the build
@@ -304,9 +323,9 @@ configuration.json
 # somebody puts something else in there.
 /logs/
 
-# Its SSH host key, the private half of who this vehicle is to every SSH
-# client: made at the first start with the SSH server on, and kept beside the
-# configuration file. Whoever has it can pose as this vehicle to anybody who
+# Its SSH host key, the private half of who this EMSP is to every SSH client:
+# made at the first start with the SSH server on, and kept beside the
+# configuration file. Whoever has it can pose as this EMSP to anybody who
 # trusted it once - more to lose than the certificate store, and anchored the
 # same way. The public keys allowed to sign in live below /accounts/ already.
 /ssh/

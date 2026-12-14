@@ -80,17 +80,22 @@ namespace cloud.charging.open.EMSP.CLI
             ],
 
             CertificateKinds:   Provider.StoredCertificateKinds,
-            CertificatesSays:   "v2gRoot, moRoot, oemRoot, clientRoot and tlsIdentity are kept, and used by nothing here yet: " +
-                                "no chain is checked against those roots, and nothing presents the identity.",
+            CertificatesSays:   "tlsServerIdentity is presented by the web interface with --https (\"web\") and by the OCPI " +
+                                "WebSocket server (\"ocpi\"); tlsIdentity is presented on outbound connections to CPOs. " +
+                                "v2gRoot, moRoot, oemRoot and clientRoot are kept, and no chain is checked against them here yet.",
 
             BeforeTheLog:       [
-                                    "Contracts:",
-                                    .. NodeUsage.Wrap("The MO root, its two sub-CAs and every contract certificate issued to a " +
-                                                     $"driver live below {Provider.PKIDirectoryName}/ beside the configuration file, " +
-                                                      "made at the first start and kept - with their private keys, and so not in " +
-                                                      "the certificate store. A \"contracts\" section of the configuration file " +
-                                                      "may switch the sign-up of drivers off (\"selfSignUp\": false) and change how " +
-                                                      "long a contract is good for (\"validityDays\").",
+                                    "Contracts and charging tickets:",
+                                    .. NodeUsage.Wrap("The MO root, its two sub-CAs, every contract certificate issued to a driver, " +
+                                                      "the account CA, the charging ticket issuer(s) and the CPO operator roots " +
+                                                     $"live below {Provider.PKIDirectoryName}/ beside the configuration file, made at " +
+                                                      "the first start and kept - with their private keys, and so not in the " +
+                                                      "certificate store. A \"contracts\" section of the configuration file may switch " +
+                                                      "driver sign-up off (\"selfSignUp\": false), require operator approval " +
+                                                      "(\"approveDrivers\": true), change contract validity (\"validityDays\"), and " +
+                                                      "configure charging ticket limits, conditions, offline profiles, signature " +
+                                                      "algorithms and status list validity (\"ticketLimits\", \"ticketConditions\", " +
+                                                      "\"offlineTickets\", \"signatureAlgorithms\", \"ticketStatusHours\").",
                                                       "  ",
                                                       "  "),
                                     ""
@@ -113,12 +118,16 @@ namespace cloud.charging.open.EMSP.CLI
             // taken and does nothing.
             var arguments = NodeArguments.Parse(Arguments);
 
+            // Reject unknown switches before Refused(), because --systemd-unit and
+            // --systemd-socket return 0 from Refused() directly: a typo such as
+            // --ocpi-sockt would otherwise silently produce a broken unit.
+            if (!arguments.WantsHelp && arguments.Problem is null)
+                foreach (var word in arguments.Rest)
+                    if (word != Provider.OCPISocketSwitch)
+                        return NodeArguments.Unknown(word, Usage);
+
             if (arguments.Refused(Usage, MoreListens: Provider.SystemdListensOf(arguments.Rest)) is Int32 refused)
                 return refused;
-
-            foreach (var word in arguments.Rest)
-                if (word != Provider.OCPISocketSwitch)
-                    return NodeArguments.Unknown(word, Usage);
 
             // Not bin/, where the next "dotnet clean" would take this EMSP's
             // password with it - nor, since the OCPI files and the contracts
@@ -174,8 +183,10 @@ namespace cloud.charging.open.EMSP.CLI
                                              ("roaming",        $"{emsp.RemotePartyCount} partner(s), {emsp.TokenCount} token(s) in {emsp.OCPIDirectory}"),
                                              ("MO root",        $"{emsp.ContractCA.RootTrustPath}{(emsp.ContractCA.WasCreated ? " (made just now)" : "")}"),
                                              ("contracts",      $"{emsp.ContractCount} issued, {emsp.ContractValidity.TotalDays:F0} days each, in {emsp.Contracts.Directory}"),
+                                             ("ticket issuer",  $"{emsp.TicketIssuer.CertificatePath} ({emsp.TicketIssuer.Algorithm.Name}{(emsp.TicketIssuer.WasCreated ? ", made just now" : "")})"),
+                                             ("tickets",        $"{emsp.AccountCertificates.All.Count} account key(s), {emsp.IssuedTickets.All.Count} ticket(s) issued"),
                                              ("drivers",        emsp.SelfSignUpEnabled
-                                                                    ? $"sign up at {emsp.SignUpURL}"
+                                                                    ? $"sign up at {emsp.SignUpURL}{(emsp.ApproveDrivers ? " (operator approval required)" : "")}"
                                                                     : "sign-up switched off; accounts are made by an administrator")
                                          ]))
                     Console.WriteLine(line);
