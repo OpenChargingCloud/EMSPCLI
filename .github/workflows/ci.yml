@@ -95,6 +95,18 @@ jobs:
         with:
           node-version: '24.x'
 
+      # The web interfaces of WWCP_OCPI, which came into the solution with its
+      # tests, are built with tools they expect on the machine: their projects
+      # run "tsc", and embed CSS that only exists as SCSS in the repository. On
+      # a developer's machine both are there, on a runner neither is - and the
+      # build was red from d28fda1 on. TypeScript 6 as everywhere in this stack.
+      - name: Install TypeScript and Sass, for WWCP_OCPI
+        run: npm install --global typescript@6 sass@1
+
+      - name: Compile the style sheets of WWCP_OCPI
+        shell: bash
+        run: bash scripts/compile-ocpi-css.sh
+
       # The whole solution rather than only EMSPCLI: "they still compile
       # together at these gitlinks" is the one statement this repository is
       # uniquely able to make.

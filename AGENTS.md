@@ -40,15 +40,23 @@ old implementation back.
 
 ```sh
 git submodule update --init --recursive
+npm install --global typescript@6 sass@1
+bash scripts/compile-ocpi-css.sh
 dotnet build EMSPCLI.slnx --configuration Release
 ```
 
+- The web interfaces of `libs/WWCP_OCPI` run `tsc` from the `PATH` and embed CSS
+  that is not in its repository: without the second and third line a fresh
+  checkout does not build. On a machine that has both, the build is green even
+  when a workflow forgot them. Look at the CI after pushing.
 - The build runs `npm ci` and webpack when their inputs changed, and embeds the
   web interface into the assembly. `-p:SkipFrontendBuild=true` skips that and
   reuses `dist/`.
 - `Directory.Build.props` stamps every assembly with its commit, and with
   `-dirty` when `git status` reports anything at all, **untracked files
   included**. Put scratch files and logs outside the working tree.
+- The nightly job `submodules-at-their-tips` is green even when its build
+  failed. Read its summary.
 
 ## 3. Tests
 

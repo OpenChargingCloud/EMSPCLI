@@ -71,6 +71,14 @@ jobs:
         with:
           node-version: '24.x'
 
+      # See ci.yml: WWCP_OCPI's web interfaces need both to be built.
+      - name: Install TypeScript and Sass, for WWCP_OCPI
+        run: npm install --global typescript@6 sass@1
+
+      - name: Compile the style sheets of WWCP_OCPI
+        shell: bash
+        run: bash scripts/compile-ocpi-css.sh
+
       - name: Build
         run: dotnet build EMSPCLI.slnx --configuration Release
 
@@ -198,6 +206,10 @@ jobs:
         with:
           node-version: '24.x'
 
+      # See ci.yml: WWCP_OCPI's web interfaces need both to be built.
+      - name: Install TypeScript and Sass, for WWCP_OCPI
+        run: npm install --global typescript@6 sass@1
+
       # git submodule status prints "<sha> <path> (<describe>)". Remembered
       # before anything moves, so that afterwards each one can be asked how far
       # it went. --remote ignores the sha recorded here and takes the tip of
@@ -221,6 +233,13 @@ jobs:
             done < "$RUNNER_TEMP/pinned.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # After the move, so that it is the SCSS of the tips. Informational like
+      # the build it is for: what is missing then shows there.
+      - name: Compile the style sheets of WWCP_OCPI (informational)
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/compile-ocpi-css.sh
 
       - name: Build against the tips (informational)
         id: build

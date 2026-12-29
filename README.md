@@ -56,6 +56,18 @@ and embedded into the assembly, so the EMSP is one thing to deploy. `dotnet
 build -p:SkipFrontendBuild=true` leaves the npm step out and reuses whatever is
 in `libs/EMSP/EMSP/Frontend/dist`.
 
+Building the whole solution also needs TypeScript and Sass on the machine: the
+web interfaces of `libs/WWCP_OCPI`, which its tests use, run `tsc` and embed CSS
+their repository only has as SCSS. Once, and the second again when that SCSS
+changed:
+
+```
+npm install --global typescript@6 sass@1
+bash scripts/compile-ocpi-css.sh
+```
+
+`dotnet build EMSPCLI` builds the EMSP alone and needs neither.
+
 At the first start there are no accounts, so the EMSP makes one up for the user
 `root`, keeps its hash with the other accounts below `accounts/` beside the
 solution and prints the password once. Then open http://127.0.0.1:2355/ - a
