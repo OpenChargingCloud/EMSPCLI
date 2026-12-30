@@ -24,6 +24,7 @@ pinned as submodules in `libs/`.
 | The format of charging tickets, shared with stations and apps | `libs/WWCP_Core/WWCP_CoreData/ChargingTickets` |
 | HTTP, WebSocket, TLS, DNS, SSH | `libs/Hermod` |
 | Network Time Security | `libs/Norn` |
+| Signatures in CBOR, CBOR, digital calibration certificates, one-time passwords | `libs/COSE.NET`, `MetrologicalCBOR.NET`, `DCC.NET`, `TOTP.NET` |
 
 **Fix a defect where it is, not here.** A workaround in `EMSPCLI/` for
 something a library does wrong is the wrong change. Commit and push in the
@@ -109,6 +110,9 @@ A pin is a statement that this combination was tested.
   by name.
 - A new library needs an entry in `.gitmodules` **and** its projects in
   `EMSPCLI.slnx`.
+- MetrologicalCBOR.NET is built once: `Directory.Build.props` points COSE.NET at
+  `libs/MetrologicalCBOR.NET`, not at the copy it carries as a submodule of its
+  own. Two copies would be two assemblies of one name.
 
 ## 5. Security
 

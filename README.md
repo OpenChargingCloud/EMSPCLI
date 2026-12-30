@@ -426,6 +426,7 @@ connection starts the service again.
 | `libs/WWCP_OCPI/` | the protocol: OCPI 2.1.1, 2.2.1 and 2.3.0 |
 | `libs/WWCP_POI/` | what WWCP_Core and WWCP_OCPI say about charging infrastructure alike: the identifications of operators, pools, stations and EVSEs, their status values, the transparency software |
 | `libs/WWCP_ISO15118/` | the ISO 15118 certificate profiles the MO root is built to |
+| `libs/COSE.NET/`, `DCC.NET/`, `MetrologicalCBOR.NET/`, `TOTP.NET/` | what WWCP_Core, WWCP_POI, Styx and Hermod need beside them: signatures in CBOR (the charging tickets have them), digital calibration certificates, CBOR, one-time passwords |
 | `.github/workflows/` | what runs on every push, and what runs at night |
 
 The program is switches and a start, and nothing else. What an EMSP *is*,
